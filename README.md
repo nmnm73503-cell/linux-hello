@@ -18,12 +18,28 @@ Interactive GUI wizard for Ubuntu 24.04 / Linux Mint 22 (noble) and similar desk
 
 ## Quick start
 
+**Option A — clone with git**
+
 ```bash
+git clone https://github.com/nmnm73503-cell/linux-hello.git
 cd linux-hello
 chmod +x linux-hello bin/*
 ./linux-hello
 ```
 
+**Option B — download ZIP from GitHub**
+
+1. On the repo page click **Code → Download ZIP**
+2. Extract it (folder is usually `linux-hello-main`)
+3. In a terminal:
+
+```bash
+cd ~/Downloads/linux-hello-main   # adjust path if you extracted elsewhere
+chmod +x linux-hello bin/*
+./linux-hello
+```
+
+Needs a desktop session with **zenity** (`sudo apt install zenity` if missing).  
 You will be asked for your sudo password (or fingerprint) during install steps.
 
 ## What the wizard does
