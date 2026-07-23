@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Linux Hello — GUI setup wizard
+# Made by mohamad443
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$ROOT/lib/common.sh"
+
+need_zenity
+TITLE="Linux Hello"
+FOOTER="Made by mohamad443"
+
+zenity --info --title="$TITLE" --width=480 --height=220 \
+  --text="<b>Linux Hello</b>\nFingerprint + face login for Linux\n(Windows Hello–style)\n\n$FOOTER" \
+  || true
+
+if ! zenity --question --title="$TITLE" --width=420 \
+  --text="Continue setup?\n\nYou will need sudo (password or fingerprint).\n\n$FOOTER"; then
+  exit 0
+fi
+
+# Step: detect
+DET="$("$ROOT/bin/detect-hardware.sh" || true)"
+zenity --info --title="$TITLE — Hardware" --width=520 --height=280 \
+  --text="<tt>$DET</tt>\n\n$FOOTER" || true
+
+# Step: fingerprint
+if zenity --question --title="$TITLE" --width=420 \
+  --text="Install / configure fingerprint support now?\n\n$FOOTER"; then
+  "$ROOT/bin/setup-fingerprint.sh" || zenity --error --title="$TITLE" --text="Fingerprint setup reported errors. Check the terminal." || true
+fi
+
+# Step: face
+if zenity --question --title="$TITLE" --width=420 \
+  --text="Install / configure face unlock (Howdy) now?\n\n$FOOTER"; then
+  "$ROOT/bin/setup-face.sh" || zenity --error --title="$TITLE" --text="Face setup reported errors. Check the terminal." || true
+fi
+
+# Step: PAM + UX
+if zenity --question --title="$TITLE" --width=420 \
+  --text="Apply login UX fixes?\n(short PAM timeouts, hide overlapping Howdy notices)\n\n$FOOTER"; then
+  "$ROOT/bin/apply-ux.sh" || true
+fi
+
+# Step: enroll
+if zenity --question --title="$TITLE" --width=420 \
+  --text="Enroll fingerprint for $USER now?\n\n$FOOTER"; then
+  "$ROOT/bin/enroll-fingerprint.sh" || true
+fi
+if zenity --question --title="$TITLE" --width=420 \
+  --text="Enroll face for $USER now?\nLook at the camera when asked.\n\n$FOOTER"; then
+  "$ROOT/bin/enroll-face.sh" || true
+fi
+
+zenity --info --title="$TITLE — Done" --width=480 \
+  --text="<b>Setup finished.</b>\n\nTry: <tt>sudo -k; sudo echo hello</tt>\nOr lock the screen and unlock with face/fingerprint.\n\n$FOOTER"

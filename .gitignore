@@ -1,0 +1,6 @@
+# Linux Hello
+*.pyc
+__pycache__/
+.cache/
+*.log
+.DS_Store
