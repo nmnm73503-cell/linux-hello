@@ -46,6 +46,8 @@ You will be asked for your sudo password (or fingerprint) during those steps.
 
 ## What the wizard does
 
+**Setup mode**
+
 1. Welcome  
 2. Detect fingerprint USB (`06cb:*`) and webcam  
 3. Install/refresh fingerprint stack; build **libfprint ≥ 1.94.10** if `06cb:0169` isn’t seen  
@@ -54,6 +56,16 @@ You will be asked for your sudo password (or fingerprint) during those steps.
 6. Optional enroll fingerprint + face  
 7. Login UX: disable overlapping Howdy notices  
 
+**Remove mode**
+
+- Clear fingerprint enrollments only  
+- Disable fingerprint login + remove fingerprint packages  
+- Clear face models only  
+- Disable face login + remove Howdy  
+- Clear both enrollments  
+- Remove everything Linux Hello configured  
+
+Password login remains as a fallback. Reboot if login feels odd after a full remove.
 ## Known limits
 
 - PAM is **sequential** (not true parallel Windows Hello). Face and fingerprint are both enabled with short timeouts.  
