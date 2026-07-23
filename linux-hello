@@ -6,6 +6,15 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/common.sh
 source "$ROOT/lib/common.sh"
 
+# Never run the GUI as root (sudo ./linux-hello). Install steps ask for sudo when needed.
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  echo "Do not run as root. Use: ./linux-hello   (as your normal user)"
+  exit 1
+fi
+
+# Silence harmless AT-SPI / accessibility bus warnings from zenity
+export NO_AT_BRIDGE=1
+
 need_zenity
 TITLE="Linux Hello"
 FOOTER="Made by mohamad443"

@@ -40,7 +40,9 @@ chmod +x linux-hello bin/*
 ```
 
 Needs a desktop session with **zenity** (`sudo apt install zenity` if missing).  
-You will be asked for your sudo password (or fingerprint) during install steps.
+
+Run as your **normal user** (not `sudo ./linux-hello`). The wizard will ask for sudo only when installing packages.  
+You will be asked for your sudo password (or fingerprint) during those steps.
 
 ## What the wizard does
 
