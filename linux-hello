@@ -6,60 +6,96 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/common.sh
 source "$ROOT/lib/common.sh"
 
-# Never run the GUI as root (sudo ./linux-hello). Install steps ask for sudo when needed.
 if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
   echo "Do not run as root. Use: ./linux-hello   (as your normal user)"
   exit 1
 fi
 
-# Silence harmless AT-SPI / accessibility bus warnings from zenity
 export NO_AT_BRIDGE=1
 
 need_zenity
 TITLE="Linux Hello"
 FOOTER="Made by mohamad443"
 
+run_setup() {
+  DET="$("$ROOT/bin/detect-hardware.sh" || true)"
+  zenity --info --title="$TITLE — Hardware" --width=520 --height=280 \
+    --text="<tt>$DET</tt>\n\n$FOOTER" || true
+
+  if zenity --question --title="$TITLE" --width=420 \
+    --text="Install / configure fingerprint support now?\n\n$FOOTER"; then
+    "$ROOT/bin/setup-fingerprint.sh" || zenity --error --title="$TITLE" --text="Fingerprint setup reported errors. Check the terminal." || true
+  fi
+
+  if zenity --question --title="$TITLE" --width=420 \
+    --text="Install / configure face unlock (Howdy) now?\n\n$FOOTER"; then
+    "$ROOT/bin/setup-face.sh" || zenity --error --title="$TITLE" --text="Face setup reported errors. Check the terminal." || true
+  fi
+
+  if zenity --question --title="$TITLE" --width=420 \
+    --text="Apply login UX fixes?\n(short PAM timeouts, hide overlapping Howdy notices)\n\n$FOOTER"; then
+    "$ROOT/bin/apply-ux.sh" || true
+  fi
+
+  if zenity --question --title="$TITLE" --width=420 \
+    --text="Enroll fingerprint for $USER now?\n\n$FOOTER"; then
+    "$ROOT/bin/enroll-fingerprint.sh" || true
+  fi
+  if zenity --question --title="$TITLE" --width=420 \
+    --text="Enroll face for $USER now?\nLook at the camera when asked.\n\n$FOOTER"; then
+    "$ROOT/bin/enroll-face.sh" || true
+  fi
+
+  zenity --info --title="$TITLE — Done" --width=480 \
+    --text="<b>Setup finished.</b>\n\nTry: <tt>sudo -k; sudo echo hello</tt>\nOr lock the screen and unlock with face/fingerprint.\n\n$FOOTER"
+}
+
+run_remove_menu() {
+  CHOICE="$(zenity --list --title="$TITLE — Remove" --width=560 --height=360 \
+    --text="What do you want to remove?\n\n$FOOTER" \
+    --column="Action" --column="Description" \
+    "fp-enroll" "Clear fingerprint enrollments only" \
+    "fp-all" "Disable fingerprint login + remove fingerprint packages" \
+    "face-enroll" "Clear face models only" \
+    "face-all" "Disable face login + remove Howdy package" \
+    "all-enroll" "Clear fingerprint + face enrollments" \
+    "everything" "Remove ALL Linux Hello features (face + fingerprint)" \
+    2>/dev/null || true)"
+
+  [[ -n "${CHOICE:-}" ]] || return 0
+
+  if ! zenity --question --title="$TITLE" --width=420 \
+    --text="Confirm remove: <b>$CHOICE</b>\n\nYou may need sudo.\n\n$FOOTER"; then
+    return 0
+  fi
+
+  case "$CHOICE" in
+    fp-enroll) "$ROOT/bin/remove-fingerprint.sh" enroll ;;
+    fp-all) "$ROOT/bin/remove-fingerprint.sh" all ;;
+    face-enroll) "$ROOT/bin/remove-face.sh" enroll ;;
+    face-all) "$ROOT/bin/remove-face.sh" all ;;
+    all-enroll) "$ROOT/bin/remove-all.sh" enroll ;;
+    everything) "$ROOT/bin/remove-all.sh" all ;;
+  esac || true
+
+  zenity --info --title="$TITLE" --width=420 \
+    --text="Remove step finished.\n\nIf login feels broken, reboot once.\nPassword login should still work.\n\n$FOOTER" || true
+}
+
+# --- main menu ---
 zenity --info --title="$TITLE" --width=480 --height=220 \
   --text="<b>Linux Hello</b>\nFingerprint + face login for Linux\n(Windows Hello–style)\n\n$FOOTER" \
   || true
 
-if ! zenity --question --title="$TITLE" --width=420 \
-  --text="Continue setup?\n\nYou will need sudo (password or fingerprint).\n\n$FOOTER"; then
-  exit 0
-fi
+MODE="$(zenity --list --title="$TITLE" --width=480 --height=260 \
+  --text="What do you want to do?\n\n$FOOTER" \
+  --column="Mode" --column="Description" \
+  "setup" "Install / configure / enroll" \
+  "remove" "Remove fingerprint, face, or everything" \
+  2>/dev/null || true)"
 
-# Step: detect
-DET="$("$ROOT/bin/detect-hardware.sh" || true)"
-zenity --info --title="$TITLE — Hardware" --width=520 --height=280 \
-  --text="<tt>$DET</tt>\n\n$FOOTER" || true
-
-# Step: fingerprint
-if zenity --question --title="$TITLE" --width=420 \
-  --text="Install / configure fingerprint support now?\n\n$FOOTER"; then
-  "$ROOT/bin/setup-fingerprint.sh" || zenity --error --title="$TITLE" --text="Fingerprint setup reported errors. Check the terminal." || true
-fi
-
-# Step: face
-if zenity --question --title="$TITLE" --width=420 \
-  --text="Install / configure face unlock (Howdy) now?\n\n$FOOTER"; then
-  "$ROOT/bin/setup-face.sh" || zenity --error --title="$TITLE" --text="Face setup reported errors. Check the terminal." || true
-fi
-
-# Step: PAM + UX
-if zenity --question --title="$TITLE" --width=420 \
-  --text="Apply login UX fixes?\n(short PAM timeouts, hide overlapping Howdy notices)\n\n$FOOTER"; then
-  "$ROOT/bin/apply-ux.sh" || true
-fi
-
-# Step: enroll
-if zenity --question --title="$TITLE" --width=420 \
-  --text="Enroll fingerprint for $USER now?\n\n$FOOTER"; then
-  "$ROOT/bin/enroll-fingerprint.sh" || true
-fi
-if zenity --question --title="$TITLE" --width=420 \
-  --text="Enroll face for $USER now?\nLook at the camera when asked.\n\n$FOOTER"; then
-  "$ROOT/bin/enroll-face.sh" || true
-fi
-
-zenity --info --title="$TITLE — Done" --width=480 \
-  --text="<b>Setup finished.</b>\n\nTry: <tt>sudo -k; sudo echo hello</tt>\nOr lock the screen and unlock with face/fingerprint.\n\n$FOOTER"
+case "${MODE:-}" in
+  setup) run_setup ;;
+  remove) run_remove_menu ;;
+  *) exit 0 ;;
+esac
